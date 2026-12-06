@@ -18,10 +18,15 @@ from src.db.tenant_context import set_tenant_context
 from src.models.inventory import Inventory
 from src.models.marketplace import MarketplaceConnection, MarketplaceListing
 from src.models.product import Product
+from src.schemas.marketplace import check_order_quantity_range
 from src.services.marketplace.client import MarketplaceError, client_for_connection
 from src.services.company_access import company_scope
 
 logger = logging.getLogger(__name__)
+
+
+class ListingQuantityRangeError(ValueError):
+    """A change would leave the listing's minimum order above its maximum."""
 
 
 def local_quantity(db: Session, company_id: int, product_id: int) -> Decimal:
@@ -137,6 +142,21 @@ def update_listing(
     payload,
     client,
 ) -> MarketplaceListing:
+    # The schema only sees what this request sent; a new minimum must still sit
+    # at or below the stored maximum, and the other way round. Checked before
+    # anything on the listing changes.
+    try:
+        check_order_quantity_range(
+            payload.min_order_quantity
+            if payload.min_order_quantity is not None
+            else listing.min_order_quantity,
+            payload.max_order_quantity
+            if payload.max_order_quantity is not None
+            else listing.max_order_quantity,
+        )
+    except ValueError as exc:
+        raise ListingQuantityRangeError(str(exc)) from exc
+
     changes: dict = {}
     if payload.title is not None:
         listing.title = payload.title[:255]
