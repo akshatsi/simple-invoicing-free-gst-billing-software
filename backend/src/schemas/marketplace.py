@@ -15,16 +15,19 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_serializer, model_validator
 
-# The largest values the columns hold: NUMERIC(12, 2) for money, NUMERIC(12, 3)
-# for quantities. Capping here makes an oversized value a 422 naming the field,
-# not a database overflow and a 500.
+# The columns are NUMERIC(12, 2) for money and NUMERIC(12, 3) for quantities.
+# le= caps a value at the largest the column holds, so an oversized one is a 422
+# naming the field, not a database overflow and a 500. decimal_places= refuses
+# precision the column would round away: 0.001 passes gt=0 but would be stored
+# as 0.00 while the marketplace is sent "0.001". Trailing zeros do not count,
+# so 125.0 and "1.500" still pass.
 MAX_MONEY = Decimal("9999999999.99")
 MAX_QUANTITY = Decimal("999999999.999")
 
-Price = Annotated[Decimal, Field(gt=0, le=MAX_MONEY)]
-MoneyLimit = Annotated[Decimal, Field(ge=0, le=MAX_MONEY)]
-OrderQuantity = Annotated[Decimal, Field(gt=0, le=MAX_QUANTITY)]
-StockQuantity = Annotated[Decimal, Field(ge=0, le=MAX_QUANTITY)]
+Price = Annotated[Decimal, Field(gt=0, le=MAX_MONEY, decimal_places=2)]
+MoneyLimit = Annotated[Decimal, Field(ge=0, le=MAX_MONEY, decimal_places=2)]
+OrderQuantity = Annotated[Decimal, Field(gt=0, le=MAX_QUANTITY, decimal_places=3)]
+StockQuantity = Annotated[Decimal, Field(ge=0, le=MAX_QUANTITY, decimal_places=3)]
 
 
 def check_order_quantity_range(min_qty: Decimal | None, max_qty: Decimal | None) -> None:

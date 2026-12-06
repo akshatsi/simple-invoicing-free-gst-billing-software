@@ -461,7 +461,7 @@ def patch_listing(
             status_code=422,
             detail=[{
                 "type": "value_error",
-                "loc": ["body", "max_order_quantity"],
+                "loc": ["body", exc.field],
                 "msg": str(exc),
             }],
         ) from exc
