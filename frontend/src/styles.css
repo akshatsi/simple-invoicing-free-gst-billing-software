@@ -9282,6 +9282,129 @@ a.ledger-chip:focus-visible {
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────── */
+/* ── Row actions on the desktop table (#1283) ─────────────────────────────
+   At 1280–1440px the table ran wider than its card and the actions, Delete
+   last, sat past the right edge behind an overlay scrollbar that shows nothing
+   at rest. The cell is now Edit plus a "⋯" menu, and it is pinned on the right
+   the way Product is pinned on the left, so it is always in reach. Scoped above
+   720px: the phone rows (#1278) lay the actions out on their own. */
+@media (min-width: 721px) {
+  /* 10px sides, not 14: across eight columns that is the 64px a 1440px
+     window was short of fitting the whole table. */
+  .catalogue-table th,
+  .catalogue-table td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  /* Keyboard focus on a right-hand cell scrolls clear of the pinned Actions
+     column. 176px: that column is about 136px at rest and 167px while a row
+     is open for editing (Save and Cancel), plus room for 44px touch buttons. */
+  .catalogue-table-wrap {
+    scroll-padding-right: 176px;
+  }
+
+  .catalogue-table th:last-child,
+  .catalogue-table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    width: 1%; /* as narrow as its buttons */
+    background: rgb(var(--rgb-card-strong));
+    /* Transparent until the edge is needed, so it does not shift the layout. */
+    border-left: 1px solid transparent;
+  }
+
+  .catalogue-table thead th:last-child {
+    z-index: 4;
+    background: var(--bg-soft);
+  }
+
+  .catalogue-table th:first-child,
+  .catalogue-table td:first-child {
+    border-right: 1px solid transparent;
+  }
+
+  /* Edges only while there is table hidden behind the pinned column. */
+  .catalogue-table-wrap--scroll-right .catalogue-table th:last-child,
+  .catalogue-table-wrap--scroll-right .catalogue-table td:last-child {
+    border-left-color: var(--line);
+    box-shadow: -10px 0 12px -10px rgb(var(--rgb-shadow) / 0.35);
+  }
+
+  .catalogue-table-wrap--scroll-left .catalogue-table th:first-child,
+  .catalogue-table-wrap--scroll-left .catalogue-table td:first-child {
+    border-right-color: var(--line);
+    box-shadow: 10px 0 12px -10px rgb(var(--rgb-shadow) / 0.35);
+  }
+
+  /* The row tints are see-through; a pinned cell must not be. */
+  .catalogue-row:hover td:last-child {
+    background: var(--bg-pinned-hover-info);
+  }
+
+  /* Listed with :hover so the editing tint still wins over the hover one. */
+  .catalogue-row--editing td:last-child,
+  .catalogue-row--editing:hover td:last-child,
+  .catalogue-row--editing:hover td:first-child {
+    background: var(--bg-pinned-editing);
+  }
+
+  /* Dimming the cell would let the scrolled text show through it, and dimmed
+     buttons read as disabled. They still work on a not-stocked row. */
+  .catalogue-row--inactive td:last-child {
+    opacity: 1;
+  }
+
+  /* nowrap on the buttons, not the cell: the save error under them must wrap
+     rather than widen the pinned column. */
+  .catalogue-row__actions {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .catalogue-row__error {
+    max-width: 220px;
+    margin-left: auto;
+    white-space: normal;
+  }
+
+  .catalogue-row__edit {
+    min-height: 40px;
+  }
+
+  .catalogue-row__more {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (min-width: 721px) and (pointer: coarse) {
+  .catalogue-row__edit {
+    min-height: 44px;
+  }
+
+  .catalogue-row__more {
+    width: 44px;
+    height: 44px;
+  }
+
+  .catalogue-row-menu .action-dropdown__item {
+    min-height: 44px;
+  }
+}
+
+/* The row menu is portalled to <body> so the scrolling table cannot clip it,
+   and placed from the "⋯" button in JS. */
+.action-dropdown__menu.catalogue-row-menu {
+  position: fixed;
+  right: auto;
+}
+
+.action-dropdown__item--danger {
+  color: var(--danger);
+}
+
 /* Below the wide breakpoint the secondary figures fold away rather than forcing
    a scroll for every glance. They stay reachable by widening or by opening the
    row's own editor. */
@@ -9820,12 +9943,14 @@ a.ledger-chip:focus-visible {
 
 /* Menu items are buttons too, so they need the same disabled treatment the
    row buttons get — without it a disabled Print in the menu still looks live. */
-.action-dropdown__item:disabled {
+.action-dropdown__item:disabled,
+.action-dropdown__item[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
 
-.action-dropdown__item:disabled:hover {
+.action-dropdown__item:disabled:hover,
+.action-dropdown__item[aria-disabled="true"]:hover {
   background: transparent;
 }
 

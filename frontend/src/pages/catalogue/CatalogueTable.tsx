@@ -1,20 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Check,
-  Copy,
-  Factory,
-  Pencil,
-  ScanBarcode,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Pencil } from 'lucide-react';
 import formatCurrency, { formatDate } from '../../utils/formatting';
 import { deepLinkClass } from '../../utils/deepLink';
-import PublishToMarketplaceButton from '../../components/PublishToMarketplaceButton';
+import useMediaQuery, { NARROW_QUERY } from '../../hooks/useMediaQuery';
+import CatalogueRowActions, { CatalogueRowIconActions } from './CatalogueRowActions';
+import useScrollEdges from './useScrollEdges';
 import { cancelsRowEdit, formatQuantity, isLowStock } from './types';
 import type { CatalogueRow, RowEdit, RowEditField, SortKey, SortOrder } from './types';
 
@@ -107,6 +98,22 @@ export default function CatalogueTable({
   onDelete,
 }: CatalogueTableProps) {
   const firstEditRef = useRef<HTMLInputElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(wrapRef);
+
+  /* A phone row lays every action out as an icon (#1278); the desktop table
+     keeps Edit and folds the rest into a menu, so it fits a laptop (#1283).
+     The same 720px the stacked-row CSS switches at. */
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const RowActions = narrow ? CatalogueRowIconActions : CatalogueRowActions;
+  const rowActionHandlers = {
+    onStartEdit,
+    onOpenFullEdit,
+    onDuplicate,
+    onOpenSerials,
+    onConfigureBom,
+    onDelete,
+  };
   const priceEditRef = useRef<HTMLInputElement | null>(null);
 
   /* The row whose editor closed last: focus goes back to its Price button so a
@@ -148,7 +155,16 @@ export default function CatalogueTable({
   }, [editingId, editFocus]);
 
   return (
-    <div className="catalogue-table-wrap">
+    <div
+      ref={wrapRef}
+      className={[
+        'catalogue-table-wrap',
+        edges.left ? 'catalogue-table-wrap--scroll-left' : '',
+        edges.right ? 'catalogue-table-wrap--scroll-right' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <table className="catalogue-table" role="table">
         <caption className="sr-only">Products</caption>
         <thead role="rowgroup">
@@ -446,72 +462,7 @@ export default function CatalogueTable({
                     </td>
 
                     <td role="cell">
-                      <div className="catalogue-row__actions">
-                        <button
-                          type="button"
-                          className="button button--ghost button--icon"
-                          onClick={() => onStartEdit(row)}
-                          title={`Quick edit ${row.name}`}
-                          aria-label={`Quick edit ${row.name}`}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="button button--ghost button--icon"
-                          onClick={() => onOpenFullEdit(row)}
-                          title={`All settings for ${row.name}`}
-                          aria-label={`All settings for ${row.name}`}
-                        >
-                          <SlidersHorizontal size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="button button--ghost button--icon"
-                          onClick={() => onDuplicate(row)}
-                          title={`Duplicate ${row.name}`}
-                          aria-label={`Duplicate ${row.name}`}
-                        >
-                          <Copy size={16} aria-hidden="true" />
-                        </button>
-                        {row.track_serials ? (
-                          <button
-                            type="button"
-                            className="button button--ghost button--icon"
-                            onClick={() => onOpenSerials(row)}
-                            title={`Serial numbers for ${row.name}`}
-                            aria-label={`Serial numbers for ${row.name}`}
-                          >
-                            <ScanBarcode size={16} aria-hidden="true" />
-                          </button>
-                        ) : null}
-                        {row.is_producable ? (
-                          <button
-                            type="button"
-                            className="button button--ghost button--icon"
-                            onClick={() => onConfigureBom(row)}
-                            title={`Bill of materials for ${row.name}`}
-                            aria-label={`Bill of materials for ${row.name}`}
-                          >
-                            <Factory size={16} aria-hidden="true" />
-                          </button>
-                        ) : null}
-                        <PublishToMarketplaceButton
-                          productId={row.id}
-                          productName={row.name}
-                          quantity={row.current_stock}
-                          variant="icon"
-                        />
-                        <button
-                          type="button"
-                          className="button button--danger button--icon"
-                          onClick={() => onDelete(row)}
-                          title={`Delete ${row.name}`}
-                          aria-label={`Delete ${row.name}`}
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
-                      </div>
+                      <RowActions row={row} {...rowActionHandlers} />
                     </td>
                   </tr>
                 );

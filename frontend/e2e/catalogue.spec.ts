@@ -10,6 +10,20 @@ import {
   showMoreProductOptions,
   adjustInventory,
 } from './fixtures';
+import type { Page } from '@playwright/test';
+
+/**
+ * Picks an item from a row's "More actions" menu. On a desktop width every
+ * action but Edit lives there (#1283); the menu is portalled to <body>, so it
+ * is found by its label, not inside the row.
+ */
+async function chooseRowAction(page: Page, name: string, item: string) {
+  await catalogueRow(page, name).getByRole('button', { name: `More actions for ${name}` }).click();
+  await page
+    .getByRole('menu', { name: `Actions for ${name}` })
+    .getByRole('menuitem', { name: item, exact: true })
+    .click();
+}
 
 /**
  * The Catalogue — /catalogue, "Products & Stock".
@@ -160,7 +174,7 @@ test.describe('Catalogue', () => {
     await catalogueSearch(page).fill(sku);
     const row = catalogueRow(page, sku);
     await expect(row).toBeVisible({ timeout: EXPECT_TIMEOUT_MS });
-    await row.getByRole('button', { name: `All settings for ${name}` }).click();
+    await chooseRowAction(page, name, 'All settings');
 
     const modal = page.getByRole('dialog', { name: `Editing ${name}` });
     await expect(modal).toBeVisible({ timeout: EXPECT_TIMEOUT_MS });
@@ -179,7 +193,7 @@ test.describe('Catalogue', () => {
 
     // Read it back rather than trusting the toast — the purchase column is
     // hidden at narrow widths, so the form is the honest place to check.
-    await catalogueRow(page, sku).getByRole('button', { name: `All settings for ${name}` }).click();
+    await chooseRowAction(page, name, 'All settings');
     const reopened = page.getByRole('dialog', { name: `Editing ${name}` });
     await expect(reopened.locator('#product-hsn')).toHaveValue('8471');
     await expect(reopened.locator('#product-purchase-price')).toHaveValue('60');
@@ -194,7 +208,7 @@ test.describe('Catalogue', () => {
     await catalogueSearch(page).fill(sku);
     const row = catalogueRow(page, sku);
     await expect(row).toBeVisible({ timeout: EXPECT_TIMEOUT_MS });
-    await row.getByRole('button', { name: `Delete ${name}` }).click();
+    await chooseRowAction(page, name, 'Delete');
 
     const confirm = page.getByRole('dialog', { name: 'Delete product' });
     await expect(confirm).toContainText(`Delete ${name} (${sku})?`);
