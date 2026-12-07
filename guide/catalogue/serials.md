@@ -58,7 +58,7 @@ Scanning a plain product barcode adds one unit of an untracked product. For a se
 ## Look up a serial
 
 - Search for the serial in the **Products & Stock** search box. It finds the product even when the unit has been sold.
-- Click the **Serial numbers** icon on a product to list all its serials. Each shows **In stock** or **Sold**, with the invoice and date it came in and went out.
+- Open **⋯** on a product's row and choose **Serial numbers** to list all its serials. Each shows **In stock** or **Sold**, with the invoice and date it came in and went out.
 
 Cancelling a sale returns its serials to stock. A purchase cannot be cancelled while one of its serials has been sold, so cancel that sale first.
 

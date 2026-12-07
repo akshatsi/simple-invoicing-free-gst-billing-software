@@ -9281,7 +9281,6 @@ a.ledger-chip:focus-visible {
   display: none;
 }
 
-/* ── Responsive ──────────────────────────────────────────────────────── */
 /* ── Row actions on the desktop table (#1283) ─────────────────────────────
    At 1280–1440px the table ran wider than its card and the actions, Delete
    last, sat past the right edge behind an overlay scrollbar that shows nothing
@@ -9405,6 +9404,7 @@ a.ledger-chip:focus-visible {
   color: var(--danger);
 }
 
+/* ── Responsive ──────────────────────────────────────────────────────── */
 /* Below the wide breakpoint the secondary figures fold away rather than forcing
    a scroll for every glance. They stay reachable by widening or by opening the
    row's own editor. */
